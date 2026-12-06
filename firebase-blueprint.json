@@ -1,0 +1,414 @@
+{
+  "entities": {
+    "SiteSettings": {
+      "title": "SiteSettings",
+      "description": "Global DOZXX site configuration, publishing state, background, and permissions.",
+      "type": "object",
+      "properties": {
+        "siteTitle": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Website display title."
+        },
+        "isPublished": {
+          "type": "boolean",
+          "description": "Controls whether visitors see the gallery or the completely blank dark canvas."
+        },
+        "theme": {
+          "type": "string",
+          "enum": ["charcoal", "pitch", "obsidian"],
+          "description": "Dark theme preset."
+        },
+        "backgroundType": {
+          "type": "string",
+          "enum": ["color", "gradient", "image"],
+          "description": "Site-wide background mode."
+        },
+        "backgroundValue": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 900000,
+          "description": "CSS color, gradient string, or background image URL."
+        },
+        "backgroundOverlayOpacity": {
+          "type": "number",
+          "description": "Scrim opacity percentage from 0 to 95."
+        },
+        "backgroundBlur": {
+          "type": "number",
+          "description": "Background blur in px from 0 to 40."
+        },
+        "searchEnabled": {
+          "type": "boolean",
+          "description": "Whether visitor search bar is active."
+        },
+        "allowVisitorDownloads": {
+          "type": "boolean",
+          "description": "Whether visitors can download images from the lightbox."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last update."
+        }
+      },
+      "required": [
+        "siteTitle",
+        "isPublished",
+        "theme",
+        "backgroundType",
+        "backgroundValue",
+        "backgroundOverlayOpacity",
+        "backgroundBlur",
+        "searchEnabled",
+        "allowVisitorDownloads",
+        "updatedAt"
+      ]
+    },
+    "GalleryPage": {
+      "title": "GalleryPage",
+      "description": "A gallery page created by the owner.",
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "customTitle": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 120
+        },
+        "slug": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "pattern": "^[a-zA-Z0-9_-]+$"
+        },
+        "order": {
+          "type": "number"
+        },
+        "isVisible": {
+          "type": "boolean"
+        },
+        "backgroundType": {
+          "type": "string",
+          "enum": ["inherit", "color", "gradient", "image"]
+        },
+        "backgroundValue": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 900000
+        },
+        "backgroundOverlayOpacity": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "title",
+        "customTitle",
+        "slug",
+        "order",
+        "isVisible",
+        "backgroundType",
+        "backgroundValue",
+        "backgroundOverlayOpacity",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "GalleryRow": {
+      "title": "GalleryRow",
+      "description": "Independent horizontal row inside a gallery page.",
+      "type": "object",
+      "properties": {
+        "pageId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "rowType": {
+          "type": "string",
+          "enum": ["standard", "starred", "downloaded", "saved"]
+        },
+        "height": {
+          "type": "number"
+        },
+        "order": {
+          "type": "number"
+        },
+        "isPublic": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "pageId",
+        "name",
+        "rowType",
+        "height",
+        "order",
+        "isPublic",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "GalleryColumn": {
+      "title": "GalleryColumn",
+      "description": "Gapless vertical column within a row.",
+      "type": "object",
+      "properties": {
+        "pageId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_-]+$"
+        },
+        "rowId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_-]+$"
+        },
+        "widthPercent": {
+          "type": "number"
+        },
+        "order": {
+          "type": "number"
+        },
+        "isPublic": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "pageId",
+        "rowId",
+        "widthPercent",
+        "order",
+        "isPublic",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "GalleryImage": {
+      "title": "GalleryImage",
+      "description": "Uploaded image metadata, placement, search taxonomy, and special-row references.",
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "description": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 1000
+        },
+        "category": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "tags": {
+          "type": "array"
+        },
+        "keywords": {
+          "type": "array"
+        },
+        "customValues": {
+          "type": "object"
+        },
+        "pageId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_-]+$"
+        },
+        "rowId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_-]+$"
+        },
+        "columnId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_-]+$"
+        },
+        "specialRowIds": {
+          "type": "array"
+        },
+        "url": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 900000
+        },
+        "storagePath": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500
+        },
+        "storageProvider": {
+          "type": "string",
+          "enum": ["firebase", "server", "firestore", "external"]
+        },
+        "mimeType": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "sizeBytes": {
+          "type": "number"
+        },
+        "uploadDate": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "isPublic": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "title",
+        "description",
+        "category",
+        "tags",
+        "keywords",
+        "customValues",
+        "pageId",
+        "rowId",
+        "columnId",
+        "specialRowIds",
+        "url",
+        "storagePath",
+        "storageProvider",
+        "mimeType",
+        "sizeBytes",
+        "uploadDate",
+        "isPublic",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "TaxonomyItem": {
+      "title": "TaxonomyItem",
+      "description": "Custom or built-in category or tag managed by the owner.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "kind": {
+          "type": "string",
+          "enum": ["category", "tag"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["name", "kind", "createdAt"]
+    },
+    "CustomFieldDef": {
+      "title": "CustomFieldDef",
+      "description": "Owner-defined custom image metadata field.",
+      "type": "object",
+      "properties": {
+        "key": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 50,
+          "pattern": "^[a-zA-Z0-9_-]+$"
+        },
+        "label": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "fieldType": {
+          "type": "string",
+          "enum": ["text", "url", "number"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["key", "label", "fieldType", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/siteSettings/{settingId}": {
+      "schema": { "$ref": "#/entities/SiteSettings" },
+      "description": "Global site configuration document ('global')."
+    },
+    "/pages/{pageId}": {
+      "schema": { "$ref": "#/entities/GalleryPage" },
+      "description": "Owner-created gallery pages."
+    },
+    "/rows/{rowId}": {
+      "schema": { "$ref": "#/entities/GalleryRow" },
+      "description": "Horizontal layout rows belonging to a page."
+    },
+    "/columns/{columnId}": {
+      "schema": { "$ref": "#/entities/GalleryColumn" },
+      "description": "Gapless vertical columns inside a row."
+    },
+    "/images/{imageId}": {
+      "schema": { "$ref": "#/entities/GalleryImage" },
+      "description": "Uploaded images with metadata, placement, and special-row references."
+    },
+    "/taxonomies/{taxonomyId}": {
+      "schema": { "$ref": "#/entities/TaxonomyItem" },
+      "description": "Custom and preset categories and tags."
+    },
+    "/customFields/{fieldId}": {
+      "schema": { "$ref": "#/entities/CustomFieldDef" },
+      "description": "Owner-defined custom image metadata fields."
+    }
+  }
+}

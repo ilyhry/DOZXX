@@ -1,0 +1,267 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner() {
+      return isSignedIn()
+        && request.auth.token.email == 'hk1400547@gmail.com'
+        && request.auth.token.email_verified == true;
+    }
+
+    function isPublishedSite() {
+      return exists(/databases/$(database)/documents/siteSettings/global)
+        && get(/databases/$(database)/documents/siteSettings/global).data.isPublished == true;
+    }
+
+    function isValidStringList(arr, maxItems) {
+      return arr is list
+        && arr.size() <= maxItems
+        && (arr.size() == 0 || (arr[0] is string && arr[0].size() <= 60));
+    }
+
+    function isSafeRasterDataUrl(val) {
+      return val is string
+        && val.size() <= 900000
+        && val.matches('^data:image/(jpeg|jpg|png|webp|gif|avif|bmp);base64,[A-Za-z0-9+/=]+$');
+    }
+
+    function isValidSiteSettings(data) {
+      return data.keys().hasAll([
+          'siteTitle', 'isPublished', 'theme', 'backgroundType',
+          'backgroundValue', 'backgroundOverlayOpacity', 'backgroundBlur',
+          'searchEnabled', 'allowVisitorDownloads', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'siteTitle', 'isPublished', 'theme', 'backgroundType',
+          'backgroundValue', 'backgroundOverlayOpacity', 'backgroundBlur',
+          'searchEnabled', 'allowVisitorDownloads', 'updatedAt'
+        ])
+        && data.siteTitle is string && data.siteTitle.size() >= 1 && data.siteTitle.size() <= 80
+        && data.isPublished is bool
+        && data.theme in ['charcoal', 'pitch', 'obsidian']
+        && data.backgroundType in ['color', 'gradient', 'image']
+        && data.backgroundValue is string
+        && (
+          data.backgroundValue.size() <= 1500
+          || (data.backgroundType == 'image' && isSafeRasterDataUrl(data.backgroundValue))
+        )
+        && data.backgroundOverlayOpacity is number && data.backgroundOverlayOpacity >= 0 && data.backgroundOverlayOpacity <= 95
+        && data.backgroundBlur is number && data.backgroundBlur >= 0 && data.backgroundBlur <= 40
+        && data.searchEnabled is bool
+        && data.allowVisitorDownloads is bool
+        && data.updatedAt is timestamp && data.updatedAt == request.time;
+    }
+
+    function isValidPage(data) {
+      return data.keys().hasAll([
+          'title', 'customTitle', 'slug', 'order', 'isVisible',
+          'backgroundType', 'backgroundValue', 'backgroundOverlayOpacity',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'title', 'customTitle', 'slug', 'order', 'isVisible',
+          'backgroundType', 'backgroundValue', 'backgroundOverlayOpacity',
+          'createdAt', 'updatedAt'
+        ])
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 80
+        && data.customTitle is string && data.customTitle.size() <= 120
+        && data.slug is string && data.slug.size() >= 1 && data.slug.size() <= 80 && data.slug.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.order is number && data.order >= 0 && data.order <= 100000
+        && data.isVisible is bool
+        && data.backgroundType in ['inherit', 'color', 'gradient', 'image']
+        && data.backgroundValue is string
+        && (
+          data.backgroundValue.size() <= 1500
+          || (data.backgroundType == 'image' && isSafeRasterDataUrl(data.backgroundValue))
+        )
+        && data.backgroundOverlayOpacity is number && data.backgroundOverlayOpacity >= 0 && data.backgroundOverlayOpacity <= 95
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp && data.updatedAt == request.time;
+    }
+
+    function isValidRow(data) {
+      return data.keys().hasAll(['pageId', 'name', 'rowType', 'height', 'order', 'isPublic', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['pageId', 'name', 'rowType', 'height', 'order', 'isPublic', 'createdAt', 'updatedAt'])
+        && isValidId(data.pageId)
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 80
+        && data.rowType in ['standard', 'starred', 'downloaded', 'saved']
+        && data.height is number && data.height >= 120 && data.height <= 1200
+        && data.order is number && data.order >= 0 && data.order <= 100000
+        && data.isPublic is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp && data.updatedAt == request.time;
+    }
+
+    function isValidColumn(data) {
+      return data.keys().hasAll(['pageId', 'rowId', 'widthPercent', 'order', 'isPublic', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['pageId', 'rowId', 'widthPercent', 'order', 'isPublic', 'createdAt', 'updatedAt'])
+        && isValidId(data.pageId)
+        && isValidId(data.rowId)
+        && data.widthPercent is number && data.widthPercent >= 5 && data.widthPercent <= 100
+        && data.order is number && data.order >= 0 && data.order <= 100000
+        && data.isPublic is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp && data.updatedAt == request.time;
+    }
+
+    function isValidImage(data) {
+      return data.keys().hasAll([
+          'title', 'description', 'category', 'tags', 'keywords', 'customValues',
+          'pageId', 'rowId', 'columnId', 'specialRowIds',
+          'url', 'storagePath', 'storageProvider', 'mimeType', 'sizeBytes',
+          'uploadDate', 'isPublic', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'title', 'description', 'category', 'tags', 'keywords', 'customValues',
+          'pageId', 'rowId', 'columnId', 'specialRowIds',
+          'url', 'storagePath', 'storageProvider', 'mimeType', 'sizeBytes',
+          'uploadDate', 'isPublic', 'createdAt', 'updatedAt'
+        ])
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 120
+        && data.description is string && data.description.size() <= 1000
+        && data.category is string && data.category.size() >= 1 && data.category.size() <= 60
+        && isValidStringList(data.tags, 25)
+        && isValidStringList(data.keywords, 25)
+        && data.customValues is map && data.customValues.size() <= 25
+        && isValidId(data.pageId)
+        && isValidId(data.rowId)
+        && isValidId(data.columnId)
+        && isValidStringList(data.specialRowIds, 20)
+        && data.url is string && data.url.size() >= 1
+        && (
+          (data.url.size() <= 1500 && (data.url.matches('^https?://.*') || data.url.matches('^/api/files/.*')))
+          || isSafeRasterDataUrl(data.url)
+        )
+        && data.storagePath is string && data.storagePath.size() >= 1 && data.storagePath.size() <= 500
+        && data.storageProvider in ['firebase', 'server', 'firestore', 'external']
+        && data.mimeType is string && data.mimeType.size() >= 1 && data.mimeType.size() <= 80
+        && data.sizeBytes is number && data.sizeBytes > 0 && data.sizeBytes <= 26214400
+        && data.uploadDate is string && data.uploadDate.size() >= 1 && data.uploadDate.size() <= 40
+        && data.isPublic is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp && data.updatedAt == request.time;
+    }
+
+    function isValidTaxonomy(data) {
+      return data.keys().hasAll(['name', 'kind', 'createdAt'])
+        && data.keys().hasOnly(['name', 'kind', 'createdAt'])
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 60
+        && data.kind in ['category', 'tag']
+        && data.createdAt is timestamp && data.createdAt == request.time;
+    }
+
+    function isValidCustomField(data) {
+      return data.keys().hasAll(['key', 'label', 'fieldType', 'createdAt'])
+        && data.keys().hasOnly(['key', 'label', 'fieldType', 'createdAt'])
+        && data.key is string && data.key.size() >= 1 && data.key.size() <= 50 && data.key.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.label is string && data.label.size() >= 1 && data.label.size() <= 60
+        && data.fieldType in ['text', 'url', 'number']
+        && data.createdAt is timestamp && data.createdAt == request.time;
+    }
+
+    match /siteSettings/{settingId} {
+      allow get: if isValidId(settingId) && (settingId == 'global' || isOwner());
+      allow list: if isOwner();
+      allow create, update: if isOwner() && isValidId(settingId) && settingId == 'global' && isValidSiteSettings(incoming());
+      allow delete: if false;
+    }
+
+    match /pages/{pageId} {
+      allow get: if isValidId(pageId) && (isOwner() || (isPublishedSite() && existing().isVisible == true));
+      allow list: if isOwner() || (isPublishedSite() && existing().isVisible == true);
+      allow create: if isOwner() && isValidId(pageId) && isValidPage(incoming()) && incoming().createdAt == request.time;
+      allow update: if isOwner() && isValidId(pageId) && isValidPage(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'title', 'customTitle', 'slug', 'order', 'isVisible',
+          'backgroundType', 'backgroundValue', 'backgroundOverlayOpacity', 'updatedAt'
+        ]);
+      allow delete: if isOwner() && isValidId(pageId);
+    }
+
+    match /rows/{rowId} {
+      allow get: if isValidId(rowId) && (isOwner() || (isPublishedSite() && existing().isPublic == true));
+      allow list: if isOwner() || (isPublishedSite() && existing().isPublic == true);
+      allow create: if isOwner() && isValidId(rowId) && isValidRow(incoming())
+        && incoming().createdAt == request.time
+        && existsAfter(/databases/$(database)/documents/pages/$(incoming().pageId));
+      allow update: if isOwner() && isValidId(rowId) && isValidRow(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'pageId', 'name', 'rowType', 'height', 'order', 'isPublic', 'updatedAt'
+        ]);
+      allow delete: if isOwner() && isValidId(rowId);
+    }
+
+    match /columns/{columnId} {
+      allow get: if isValidId(columnId) && (isOwner() || (isPublishedSite() && existing().isPublic == true));
+      allow list: if isOwner() || (isPublishedSite() && existing().isPublic == true);
+      allow create: if isOwner() && isValidId(columnId) && isValidColumn(incoming())
+        && incoming().createdAt == request.time
+        && existsAfter(/databases/$(database)/documents/pages/$(incoming().pageId))
+        && existsAfter(/databases/$(database)/documents/rows/$(incoming().rowId));
+      allow update: if isOwner() && isValidId(columnId) && isValidColumn(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'pageId', 'rowId', 'widthPercent', 'order', 'isPublic', 'updatedAt'
+        ]);
+      allow delete: if isOwner() && isValidId(columnId);
+    }
+
+    match /images/{imageId} {
+      allow get: if isValidId(imageId) && (isOwner() || (isPublishedSite() && existing().isPublic == true));
+      allow list: if isOwner() || (isPublishedSite() && existing().isPublic == true);
+      allow create: if isOwner() && isValidId(imageId) && isValidImage(incoming())
+        && incoming().createdAt == request.time
+        && existsAfter(/databases/$(database)/documents/pages/$(incoming().pageId))
+        && existsAfter(/databases/$(database)/documents/rows/$(incoming().rowId))
+        && existsAfter(/databases/$(database)/documents/columns/$(incoming().columnId));
+      allow update: if isOwner() && isValidId(imageId) && isValidImage(incoming())
+        && incoming().createdAt == existing().createdAt
+        && exists(/databases/$(database)/documents/pages/$(incoming().pageId))
+        && exists(/databases/$(database)/documents/rows/$(incoming().rowId))
+        && exists(/databases/$(database)/documents/columns/$(incoming().columnId))
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'title', 'description', 'category', 'tags', 'keywords', 'customValues',
+          'pageId', 'rowId', 'columnId', 'specialRowIds', 'isPublic', 'updatedAt'
+        ]);
+      allow delete: if isOwner() && isValidId(imageId);
+    }
+
+    match /taxonomies/{taxonomyId} {
+      allow get: if isValidId(taxonomyId) && (isOwner() || (isPublishedSite() && existing().kind in ['category', 'tag']));
+      allow list: if isOwner() || (isPublishedSite() && existing().kind in ['category', 'tag']);
+      allow create: if isOwner() && isValidId(taxonomyId) && isValidTaxonomy(incoming());
+      allow update: if false;
+      allow delete: if isOwner() && isValidId(taxonomyId);
+    }
+
+    match /customFields/{fieldId} {
+      allow get: if isValidId(fieldId) && (isOwner() || (isPublishedSite() && existing().fieldType in ['text', 'url', 'number']));
+      allow list: if isOwner() || (isPublishedSite() && existing().fieldType in ['text', 'url', 'number']);
+      allow create: if isOwner() && isValidId(fieldId) && isValidCustomField(incoming());
+      allow update: if false;
+      allow delete: if isOwner() && isValidId(fieldId);
+    }
+  }
+}
